@@ -308,6 +308,9 @@
       qtyVal:  6,
     };
 
+    // Default message shown when no valid photo source is detected
+    const INVALID_BANNER_TEXT = 'Place photo inside the Biometric Photo Template on canvas.';
+
     // ── sheet-card ─────────────────────────────────────────────────────────────
     function optionsFromMap(map, selectedValue) {
       return Object.entries(map)
@@ -317,6 +320,7 @@
 
     function createSheetCard(id, initial) {
       const config = Object.assign({}, DEFAULT_SHEET, initial);
+      // Resolve custom dimension fallback: prefer explicit custom fields, then photo fields, then default
       const customWidth  = config.customWidthMm  != null ? config.customWidthMm  : (config.photoWidthMm  != null ? config.photoWidthMm  : 35);
       const customHeight = config.customHeightMm != null ? config.customHeightMm : (config.photoHeightMm != null ? config.photoHeightMm : 45);
       const card = document.createElement('div');
@@ -485,7 +489,7 @@
       } else {
         selectionBanner.className  = 'banner invalid';
         bannerIcon.textContent     = '\u2139\uFE0F';
-        bannerText.textContent     = 'Place photo inside the Biometric Photo Template on canvas.';
+        bannerText.textContent     = INVALID_BANNER_TEXT;
       }
 
       updateGenerateButton();
@@ -533,7 +537,8 @@
       parent.postMessage({ pluginMessage: { type: 'cancel' } }, '*');
     };
 
-    // Pre-populate three default sheet configurations on load
+    // Pre-populate three default sheet configurations on load.
+    // These cover a broad range of common international formats (EU/Schengen, large, small).
     addSheet({ preset: 'spain_26', paper: 'a5', qtyType: 'max', qtyVal: 6 });
     addSheet({ preset: 'turkey',   paper: 'a5', qtyType: 'max', qtyVal: 6 });
     addSheet({ preset: 'germany',  paper: 'a5', qtyType: 'max', qtyVal: 6 });
