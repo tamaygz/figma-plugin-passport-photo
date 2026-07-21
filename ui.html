@@ -282,11 +282,18 @@
 
   <script>
     const PRESETS = {
-      germany: { width: 35, height: 45, label: "Germany / EU (35x45mm)" },
-      spain_26: { width: 26, height: 32, label: "Spain DNI (26x32mm)" },
-      spain_30: { width: 30, height: 40, label: "Spain Alternative (30x40mm)" },
-      turkey: { width: 50, height: 60, label: "Turkey (50x60mm)" },
-      us_india: { width: 50.8, height: 50.8, label: "US / India (2x2\" / 51x51mm)" }
+      germany:   { width: 35,   height: 45,   label: "Germany / EU (35×45mm)" },
+      france:    { width: 35,   height: 45,   label: "France (35×45mm)" },
+      uk:        { width: 35,   height: 45,   label: "United Kingdom (35×45mm)" },
+      australia: { width: 35,   height: 45,   label: "Australia / NZ (35×45mm)" },
+      russia:    { width: 35,   height: 45,   label: "Russia (35×45mm)" },
+      spain_26:  { width: 26,   height: 32,   label: "Spain DNI (26×32mm)" },
+      spain_30:  { width: 30,   height: 40,   label: "Spain Alt. (30×40mm)" },
+      brazil:    { width: 30,   height: 40,   label: "Brazil (30×40mm)" },
+      china:     { width: 33,   height: 48,   label: "China (33×48mm)" },
+      turkey:    { width: 50,   height: 60,   label: "Turkey (50×60mm)" },
+      canada:    { width: 50,   height: 70,   label: "Canada (50×70mm)" },
+      us_india:  { width: 50.8, height: 50.8, label: "US / India (2×2\" / 51×51mm)" },
     };
 
     const PAPERS = {
@@ -346,11 +353,18 @@
             <div class="form-group">
               <label>Preset Format</label>
               <select class="preset-select" onchange="handlePresetChange(${id}, this.value)">
-                <option value="germany">Germany / EU (35x45mm)</option>
-                <option value="spain_26">Spain DNI (26x32mm)</option>
-                <option value="spain_30">Spain Alternative (30x40mm)</option>
-                <option value="turkey">Turkey Biometric (50x60mm)</option>
-                <option value="us_india">US / India (2x2" / 51x51mm)</option>
+                <option value="germany">Germany / EU (35×45mm)</option>
+                <option value="france">France (35×45mm)</option>
+                <option value="uk">United Kingdom (35×45mm)</option>
+                <option value="australia">Australia / NZ (35×45mm)</option>
+                <option value="russia">Russia (35×45mm)</option>
+                <option value="spain_26">Spain DNI (26×32mm)</option>
+                <option value="spain_30">Spain Alt. (30×40mm)</option>
+                <option value="brazil">Brazil (30×40mm)</option>
+                <option value="china">China (33×48mm)</option>
+                <option value="turkey">Turkey (50×60mm)</option>
+                <option value="canada">Canada (50×70mm)</option>
+                <option value="us_india">US / India (2×2" / 51×51mm)</option>
                 <option value="custom">Custom Dimensions...</option>
               </select>
             </div>
