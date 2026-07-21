@@ -583,7 +583,6 @@ figma.ui.onmessage = async (msg) => {
         imageHash = await createTemplateImageHash(templateNode);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        console.error("Template export failed", error);
         figma.notify(`Failed to export template image: ${message}`, { error: true });
         return;
       }
