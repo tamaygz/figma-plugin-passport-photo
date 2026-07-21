@@ -549,13 +549,12 @@ figma.on("selectionchange", checkSelection);
 figma.ui.onmessage = async (msg) => {
   if (msg.type === "ui-ready") {
     const { selectedNode } = resolvePhotoSource();
-    if (!selectedNode && !getWorkspace()) {
+    const workspace = getWorkspace();
+
+    if (!selectedNode && !workspace) {
       await createBiometricTemplate();
-    } else if (!selectedNode && getWorkspace()) {
-      const workspace = getWorkspace();
-      if (workspace) {
-        figma.viewport.scrollAndZoomIntoView([workspace]);
-      }
+    } else if (!selectedNode && workspace) {
+      figma.viewport.scrollAndZoomIntoView([workspace]);
     }
 
     checkSelection();
