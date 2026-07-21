@@ -8,8 +8,8 @@ function optionsFromMap(map, selectedValue) {
 
 export function createSheetCard(id, initial = {}) {
   const config = { ...DEFAULT_SHEET, ...initial };
-  const customWidth = config.customWidthMm ?? 35;
-  const customHeight = config.customHeightMm ?? 45;
+  const customWidth = config.customWidthMm ?? config.photoWidthMm ?? 35;
+  const customHeight = config.customHeightMm ?? config.photoHeightMm ?? 45;
   const card = document.createElement('div');
   card.className = 'sheet-card';
   card.dataset.sheetId = String(id);
