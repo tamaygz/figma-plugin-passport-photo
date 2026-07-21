@@ -3,73 +3,516 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Passport Photo UI</title>
+  <title>Passport Photo Configurator</title>
+  <!-- Load Inter font for premium look -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background-color: #f5f5f5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #18181c;
+      color: #e3e4e6;
       margin: 0;
-      padding: 16px;
+      padding: 0;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
       height: 100vh;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    
+    /* Header styling */
+    .header {
+      padding: 14px 16px;
+      background-color: #1c1c21;
+      border-bottom: 1px solid #2d2d35;
+    }
+    .header-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-icon {
+      color: #818cf8;
+    }
+    .header-subtitle {
+      font-size: 11px;
+      color: #9fa2a6;
+      margin-top: 2px;
+    }
+
+    /* Selection Banner */
+    .banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      border-bottom: 1px solid #2d2d35;
+    }
+    .banner.valid {
+      background-color: rgba(6, 95, 70, 0.2);
+      color: #a7f3d0;
+    }
+    .banner.invalid {
+      background-color: rgba(120, 53, 15, 0.2);
+      color: #fef3c7;
+    }
+
+    /* Scrollable Sheet List */
+    .scroll-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .scroll-container::-webkit-scrollbar {
+      width: 8px;
+    }
+    .scroll-container::-webkit-scrollbar-track {
+      background: #18181c;
+    }
+    .scroll-container::-webkit-scrollbar-thumb {
+      background: #2d2d35;
+      border-radius: 4px;
+    }
+    .scroll-container::-webkit-scrollbar-thumb:hover {
+      background: #3e3f4e;
+    }
+
+    /* Sheet Card */
+    .sheet-card {
+      background-color: #232329;
+      border: 1px solid #2d2d35;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+      position: relative;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .sheet-card:hover {
+      border-color: #3e3f4e;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .sheet-number {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #8c8f96;
+    }
+    .remove-btn {
+      background: transparent;
+      border: none;
+      color: #9fa2a6;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 2px 6px;
+      line-height: 1;
+      border-radius: 4px;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .remove-btn:hover {
+      background-color: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+    }
+
+    /* Form Layouts */
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .form-row:last-child {
+      margin-bottom: 0;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 4px;
+    }
+    .form-group.half {
+      flex: 1;
+    }
+    label {
+      font-size: 11px;
+      font-weight: 500;
+      color: #9fa2a6;
+    }
+    select, input {
+      background-color: #2a2b36;
+      border: 1px solid #3e3f4e;
+      border-radius: 6px;
+      color: #e3e4e6;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+      font-family: inherit;
+      box-sizing: border-box;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+    select:focus, input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    }
+    
+    .qty-container {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+    .qty-type-select {
+      flex: 1;
+    }
+    .qty-limit-input {
+      width: 55px;
       text-align: center;
     }
-    h2 {
-      margin-top: 0;
-      color: #333;
-    }
-    p {
-      color: #555;
-      font-size: 14px;
-      margin-bottom: 24px;
-    }
-    button {
-      border-radius: 8px;
+
+    /* Action Buttons */
+    .btn {
+      border-radius: 6px;
       border: none;
-      padding: 12px 20px;
-      font-size: 14px;
+      padding: 10px 16px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      width: 100%;
-      margin-bottom: 8px;
-      transition: background-color 0.2s ease, transform 0.1s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.2s, transform 0.1s;
     }
-    button:active {
-        transform: scale(0.98);
+    .btn:active {
+      transform: scale(0.98);
     }
-    .primary {
-      background-color: #0d99ff;
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
       color: white;
+      flex: 2;
     }
-    .primary:hover {
-      background-color: #0b84df;
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%);
     }
-    .secondary {
-      background-color: #e0e0e0;
-      color: #333;
+    .btn-primary:disabled {
+      background: #2d2d35;
+      color: #5d5f66;
+      cursor: not-allowed;
+      transform: none;
     }
-    .secondary:hover {
-        background-color: #d1d1d1;
+    .btn-secondary {
+      background-color: #232329;
+      border: 1px solid #3e3f4e;
+      color: #e3e4e6;
+      flex: 1;
+    }
+    .btn-secondary:hover {
+      background-color: #2a2b36;
+    }
+    .btn-add {
+      background-color: transparent;
+      border: 1px dashed #4f46e5;
+      color: #818cf8;
+      width: 100%;
+      padding: 10px;
+      margin-top: 4px;
+      margin-bottom: 8px;
+    }
+    .btn-add:hover {
+      background-color: rgba(99, 102, 241, 0.08);
+    }
+
+    .footer {
+      padding: 14px 16px;
+      background-color: #1c1c21;
+      border-top: 1px solid #2d2d35;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .footer-buttons {
+      display: flex;
+      gap: 10px;
     }
   </style>
 </head>
 <body>
-  <h2>Passport Photo Sheet</h2>
-  <p>Select a single image layer, then click the button below to generate a print-ready A4 sheet.</p>
-  <button class="primary" id="create">Create Sheet</button>
-  <button class="secondary" id="cancel">Cancel</button>
+
+  <div class="header">
+    <div class="header-title">
+      <svg class="header-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+        <circle cx="12" cy="13" r="4"></circle>
+      </svg>
+      <span>TG Passport Photo Sheet Generator</span>
+    </div>
+    <div class="header-subtitle">Create multiple compliant passport sheets in one go</div>
+  </div>
+
+  <div id="selection-banner" class="banner invalid">
+    <span class="banner-icon">⚠️</span>
+    <span id="banner-text" class="banner-text">No single image layer selected.</span>
+  </div>
+
+  <div class="scroll-container">
+    <div id="sheets-container">
+      <!-- Sheet configurations go here dynamically -->
+    </div>
+    <button class="btn btn-add" id="add-sheet-btn" type="button">
+      + Add Sheet Configuration
+    </button>
+  </div>
+
+  <div class="footer">
+    <div class="footer-buttons">
+      <button class="btn btn-secondary" id="cancel">Cancel</button>
+      <button class="btn btn-primary" id="create" disabled>Generate Sheets</button>
+    </div>
+  </div>
 
   <script>
-    document.getElementById('create').onclick = () => {
-      parent.postMessage({ pluginMessage: { type: 'create-sheet' } }, '*');
+    const PRESETS = {
+      germany: { width: 35, height: 45, label: "Germany / EU (35x45mm)" },
+      spain_26: { width: 26, height: 32, label: "Spain DNI (26x32mm)" },
+      spain_30: { width: 30, height: 40, label: "Spain Alternative (30x40mm)" },
+      turkey: { width: 50, height: 60, label: "Turkey (50x60mm)" },
+      us_india: { width: 50.8, height: 50.8, label: "US / India (2x2\" / 51x51mm)" }
+    };
+
+    const PAPERS = {
+      a5: { width: 148, height: 210, label: "A5" },
+      a4: { width: 210, height: 297, label: "A4" },
+      '4x6': { width: 101.6, height: 152.4, label: "4x6\"" },
+    };
+
+    let cardCounter = 0;
+    window.isSelectionValid = false;
+
+    // Listen for events from Figma plugin code
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      if (msg.type === 'selection-change') {
+        const banner = document.getElementById('selection-banner');
+        const bannerText = document.getElementById('banner-text');
+        const generateBtn = document.getElementById('create');
+        const cardsCount = document.querySelectorAll('.sheet-card').length;
+
+        window.isSelectionValid = msg.isValid;
+        
+        if (msg.isValid) {
+          banner.className = 'banner valid';
+          banner.querySelector('.banner-icon').textContent = '✅';
+          if (msg.mode === 'template') {
+            bannerText.textContent = `Ready: Using photo inside Biometric Template.`;
+          } else {
+            bannerText.textContent = `Selected: "${msg.name}"`;
+          }
+          if (cardsCount > 0) {
+            generateBtn.disabled = false;
+          }
+        } else {
+          banner.className = 'banner invalid';
+          banner.querySelector('.banner-icon').textContent = 'ℹ️';
+          bannerText.textContent = 'Place photo inside the Biometric Photo Template on canvas.';
+          generateBtn.disabled = true;
+        }
+      }
+    };
+
+    function addSheet(preset = 'germany', paper = 'a4', qtyType = 'max', qtyVal = 6) {
+      cardCounter++;
+      const id = cardCounter;
+      
+      const cardHtml = `
+        <div class="sheet-card" id="sheet-card-${id}">
+          <div class="card-header">
+            <span class="sheet-number">Sheet #${id}</span>
+            <button class="remove-btn" type="button" onclick="removeSheet(${id})">&times;</button>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Preset Format</label>
+              <select class="preset-select" onchange="handlePresetChange(${id}, this.value)">
+                <option value="germany">Germany / EU (35x45mm)</option>
+                <option value="spain_26">Spain DNI (26x32mm)</option>
+                <option value="spain_30">Spain Alternative (30x40mm)</option>
+                <option value="turkey">Turkey Biometric (50x60mm)</option>
+                <option value="us_india">US / India (2x2" / 51x51mm)</option>
+                <option value="custom">Custom Dimensions...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row custom-dims-row" id="custom-dims-${id}" style="display: none;">
+            <div class="form-group half">
+              <label>Width (mm)</label>
+              <input type="number" class="custom-width" value="35" min="10" max="200">
+            </div>
+            <div class="form-group half">
+              <label>Height (mm)</label>
+              <input type="number" class="custom-height" value="45" min="10" max="200">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group half">
+              <label>Paper Size</label>
+              <select class="paper-select">
+                <option value="a5">A5 (148x210 mm)</option>
+                <option value="a4">A4 (210x297 mm)</option>
+                <option value="4x6">4x6" (101.6x152.4 mm)</option>
+              </select>
+            </div>
+            <div class="form-group half">
+              <label>Quantity</label>
+              <div class="qty-container">
+                <select class="qty-type-select" onchange="handleQtyTypeChange(${id}, this.value)">
+                  <option value="max">Max Fill</option>
+                  <option value="limit">Limit to...</option>
+                </select>
+                <input type="number" class="qty-limit-input" value="${qtyVal}" min="1" max="100" style="display: none;">
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      const container = document.getElementById('sheets-container');
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = cardHtml;
+      const newCard = tempDiv.firstElementChild;
+      container.appendChild(newCard);
+      
+      // Set values
+      const card = document.getElementById(`sheet-card-${id}`);
+      card.querySelector('.preset-select').value = preset;
+      card.querySelector('.paper-select').value = paper;
+      card.querySelector('.qty-type-select').value = qtyType;
+      
+      handlePresetChange(id, preset);
+      handleQtyTypeChange(id, qtyType);
+      
+      updateSheetNumbers();
+      
+      // Scroll to bottom
+      const scrollContainer = document.querySelector('.scroll-container');
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
     }
+
+    function removeSheet(id) {
+      const card = document.getElementById(`sheet-card-${id}`);
+      if (card) {
+        card.remove();
+        updateSheetNumbers();
+      }
+    }
+
+    function handlePresetChange(id, value) {
+      const customDims = document.getElementById(`custom-dims-${id}`);
+      if (value === 'custom') {
+        customDims.style.display = 'flex';
+      } else {
+        customDims.style.display = 'none';
+      }
+    }
+
+    function handleQtyTypeChange(id, value) {
+      const card = document.getElementById(`sheet-card-${id}`);
+      const limitInput = card.querySelector('.qty-limit-input');
+      if (value === 'limit') {
+        limitInput.style.display = 'block';
+      } else {
+        limitInput.style.display = 'none';
+      }
+    }
+
+    function updateSheetNumbers() {
+      const cards = document.querySelectorAll('.sheet-card');
+      cards.forEach((card, index) => {
+        card.querySelector('.sheet-number').textContent = `Sheet #${index + 1}`;
+      });
+      
+      const generateBtn = document.getElementById('create');
+      generateBtn.textContent = `Generate ${cards.length} Sheet${cards.length === 1 ? '' : 's'}`;
+      
+      if (cards.length === 0) {
+        generateBtn.disabled = true;
+        generateBtn.textContent = 'Generate Sheets';
+      } else {
+        generateBtn.disabled = !window.isSelectionValid;
+      }
+    }
+
+    // Set up standard listeners
+    document.getElementById('add-sheet-btn').onclick = () => addSheet();
+
+    document.getElementById('create').onclick = () => {
+      const configs = [];
+      const cards = document.querySelectorAll('.sheet-card');
+      
+      cards.forEach(card => {
+        const preset = card.querySelector('.preset-select').value;
+        let photoWidthMm = 35;
+        let photoHeightMm = 45;
+        let label = "Passport Photo";
+
+        if (preset === 'custom') {
+          photoWidthMm = parseFloat(card.querySelector('.custom-width').value) || 35;
+          photoHeightMm = parseFloat(card.querySelector('.custom-height').value) || 45;
+          label = `Custom (${photoWidthMm}x${photoHeightMm}mm)`;
+        } else {
+          const pData = PRESETS[preset];
+          photoWidthMm = pData.width;
+          photoHeightMm = pData.height;
+          label = pData.label;
+        }
+
+        const paperKey = card.querySelector('.paper-select').value;
+        const paperData = PAPERS[paperKey];
+        
+        const qtyType = card.querySelector('.qty-type-select').value;
+        const limitPhotos = qtyType === 'limit';
+        const maxPhotos = parseInt(card.querySelector('.qty-limit-input').value) || 6;
+
+        configs.push({
+          label,
+          paperWidthMm: paperData.width,
+          paperHeightMm: paperData.height,
+          paperName: paperData.label,
+          photoWidthMm,
+          photoHeightMm,
+          limitPhotos,
+          maxPhotos
+        });
+      });
+
+      parent.postMessage({ pluginMessage: { type: 'create-sheets', configs } }, '*');
+    };
 
     document.getElementById('cancel').onclick = () => {
       parent.postMessage({ pluginMessage: { type: 'cancel' } }, '*');
-    }
+    };
+
+    // Pre-populate with Spain, Turkey, and Germany presets
+    addSheet('spain_26', 'a5', 'max');
+    addSheet('turkey', 'a5', 'max');
+    addSheet('germany', 'a5', 'max');
+
+    // Notify Figma code that the UI is ready to load the selection state
+    parent.postMessage({ pluginMessage: { type: 'ui-ready' } }, '*');
   </script>
 </body>
 </html>

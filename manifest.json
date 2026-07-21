@@ -1,11 +1,11 @@
 {
-  "name": "Passport Photo A4 Sheet",
+  "name": "TG Passport Photo A4 Sheet",
   "id": "1560644440459117967",
   "networkAccess": {
     "allowedDomains": ["none"]
   },
   "documentAccess": "dynamic-page",
-  "api": "1.0.0",
+  "api": "1.1.0",
   "main": "code.js",
   "editorType": ["figma"],
   "ui": "ui.html"
