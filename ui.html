@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Passport Photo Configurator</title>
-  <!-- Load Inter font for premium look -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -260,8 +258,8 @@
   </div>
 
   <div id="selection-banner" class="banner invalid">
-    <span class="banner-icon">⚠️</span>
-    <span id="banner-text" class="banner-text">No single image layer selected.</span>
+    <span class="banner-icon">ℹ️</span>
+    <span id="banner-text" class="banner-text">Place photo inside the Biometric Photo Template on canvas.</span>
   </div>
 
   <div class="scroll-container">
@@ -280,7 +278,269 @@
     </div>
   </div>
 
-    <script type="module" src="./ui/app.js"></script>
+    <script>
+    // ── constants ──────────────────────────────────────────────────────────────
+    const PRESETS = {
+      germany:  { width: 35,    height: 45,   label: 'Germany / EU (35\u00d745mm)' },
+      france:   { width: 35,    height: 45,   label: 'France (35\u00d745mm)' },
+      uk:       { width: 35,    height: 45,   label: 'United Kingdom (35\u00d745mm)' },
+      australia:{ width: 35,    height: 45,   label: 'Australia / NZ (35\u00d745mm)' },
+      russia:   { width: 35,    height: 45,   label: 'Russia (35\u00d745mm)' },
+      spain_26: { width: 26,    height: 32,   label: 'Spain DNI (26\u00d732mm)' },
+      spain_30: { width: 30,    height: 40,   label: 'Spain Alt. (30\u00d740mm)' },
+      brazil:   { width: 30,    height: 40,   label: 'Brazil (30\u00d740mm)' },
+      china:    { width: 33,    height: 48,   label: 'China (33\u00d748mm)' },
+      turkey:   { width: 50,    height: 60,   label: 'Turkey (50\u00d760mm)' },
+      canada:   { width: 50,    height: 70,   label: 'Canada (50\u00d770mm)' },
+      us_india: { width: 50.8,  height: 50.8, label: 'US / India (2\u00d72" / 50.8\u00d750.8mm)' },
+    };
+
+    const PAPERS = {
+      a5:  { width: 148,   height: 210,   label: 'A5' },
+      a4:  { width: 210,   height: 297,   label: 'A4' },
+      '4x6': { width: 101.6, height: 152.4, label: '4x6"' },
+    };
+
+    const DEFAULT_SHEET = {
+      preset:  'germany',
+      paper:   'a4',
+      qtyType: 'max',
+      qtyVal:  6,
+    };
+
+    // ── sheet-card ─────────────────────────────────────────────────────────────
+    function optionsFromMap(map, selectedValue) {
+      return Object.entries(map)
+        .map(([key, value]) => `<option value="${key}" ${selectedValue === key ? 'selected' : ''}>${value.label}</option>`)
+        .join('');
+    }
+
+    function createSheetCard(id, initial) {
+      const config = Object.assign({}, DEFAULT_SHEET, initial);
+      const customWidth  = config.customWidthMm  != null ? config.customWidthMm  : (config.photoWidthMm  != null ? config.photoWidthMm  : 35);
+      const customHeight = config.customHeightMm != null ? config.customHeightMm : (config.photoHeightMm != null ? config.photoHeightMm : 45);
+      const card = document.createElement('div');
+      card.className = 'sheet-card';
+      card.dataset.sheetId = String(id);
+
+      card.innerHTML = `
+        <div class="card-header">
+          <span class="sheet-number">Sheet #${id}</span>
+          <button class="remove-btn" type="button" data-action="remove-sheet" aria-label="Remove sheet">&times;</button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Preset Format</label>
+            <select class="preset-select" data-field="preset">
+              ${optionsFromMap(PRESETS, config.preset)}
+              <option value="custom" ${config.preset === 'custom' ? 'selected' : ''}>Custom Dimensions...</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row custom-dims-row" style="display: ${config.preset === 'custom' ? 'flex' : 'none'};">
+          <div class="form-group half">
+            <label>Width (mm)</label>
+            <input type="number" class="custom-width" value="${customWidth}" min="10" max="200">
+          </div>
+          <div class="form-group half">
+            <label>Height (mm)</label>
+            <input type="number" class="custom-height" value="${customHeight}" min="10" max="200">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group half">
+            <label>Paper Size</label>
+            <select class="paper-select" data-field="paper">
+              ${Object.entries(PAPERS)
+                .map(([key, value]) =>
+                  `<option value="${key}" ${config.paper === key ? 'selected' : ''}>${value.label} (${value.width}x${value.height} mm)</option>`
+                )
+                .join('')}
+            </select>
+          </div>
+          <div class="form-group half">
+            <label>Quantity</label>
+            <div class="qty-container">
+              <select class="qty-type-select" data-field="qty-type">
+                <option value="max"   ${config.qtyType === 'max'   ? 'selected' : ''}>Max Fill</option>
+                <option value="limit" ${config.qtyType === 'limit' ? 'selected' : ''}>Limit to...</option>
+              </select>
+              <input type="number" class="qty-limit-input" value="${config.qtyVal}" min="1" max="100"
+                style="display: ${config.qtyType === 'limit' ? 'block' : 'none'};">
+            </div>
+          </div>
+        </div>
+      `;
+
+      return card;
+    }
+
+    function syncCardVisibility(card) {
+      const preset  = card.querySelector('.preset-select').value;
+      const qtyType = card.querySelector('.qty-type-select').value;
+      card.querySelector('.custom-dims-row').style.display  = preset  === 'custom' ? 'flex'  : 'none';
+      card.querySelector('.qty-limit-input').style.display  = qtyType === 'limit'  ? 'block' : 'none';
+    }
+
+    function getCardConfig(card) {
+      const preset    = card.querySelector('.preset-select').value;
+      const paperKey  = card.querySelector('.paper-select').value;
+      const paperData = PAPERS[paperKey];
+
+      let photoWidthMm  = 35;
+      let photoHeightMm = 45;
+      let label = 'Passport Photo';
+
+      if (preset === 'custom') {
+        photoWidthMm  = parseFloat(card.querySelector('.custom-width').value)  || 35;
+        photoHeightMm = parseFloat(card.querySelector('.custom-height').value) || 45;
+        label = `Custom (${photoWidthMm}x${photoHeightMm}mm)`;
+      } else {
+        const presetData = PRESETS[preset];
+        photoWidthMm  = presetData.width;
+        photoHeightMm = presetData.height;
+        label = presetData.label;
+      }
+
+      const qtyType   = card.querySelector('.qty-type-select').value;
+      const maxPhotos = parseInt(card.querySelector('.qty-limit-input').value, 10) || 6;
+
+      return {
+        label,
+        paperWidthMm:  paperData.width,
+        paperHeightMm: paperData.height,
+        paperName:     paperData.label,
+        photoWidthMm,
+        photoHeightMm,
+        limitPhotos: qtyType === 'limit',
+        maxPhotos,
+      };
+    }
+
+    // ── app ────────────────────────────────────────────────────────────────────
+    const state = {
+      cardCounter: 0,
+      isSelectionValid: false,
+    };
+
+    const selectionBanner  = document.getElementById('selection-banner');
+    const bannerText       = document.getElementById('banner-text');
+    const bannerIcon       = selectionBanner.querySelector('.banner-icon');
+    const sheetsContainer  = document.getElementById('sheets-container');
+    const createButton     = document.getElementById('create');
+    const addSheetButton   = document.getElementById('add-sheet-btn');
+    const cancelButton     = document.getElementById('cancel');
+
+    function updateGenerateButton() {
+      const cardsCount = sheetsContainer.querySelectorAll('.sheet-card').length;
+      if (cardsCount === 0) {
+        createButton.disabled = true;
+        createButton.textContent = 'Generate Sheets';
+        return;
+      }
+      createButton.textContent = `Generate ${cardsCount} Sheet${cardsCount === 1 ? '' : 's'}`;
+      createButton.disabled = !state.isSelectionValid;
+    }
+
+    function updateSheetNumbers() {
+      const cards = sheetsContainer.querySelectorAll('.sheet-card');
+      cards.forEach((card, index) => {
+        card.querySelector('.sheet-number').textContent = `Sheet #${index + 1}`;
+      });
+      updateGenerateButton();
+    }
+
+    function addSheet(initial) {
+      state.cardCounter += 1;
+      const card = createSheetCard(state.cardCounter, initial || DEFAULT_SHEET);
+      sheetsContainer.appendChild(card);
+      syncCardVisibility(card);
+      updateSheetNumbers();
+
+      const scrollContainer = document.querySelector('.scroll-container');
+      scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    }
+
+    function removeSheet(card) {
+      card.remove();
+      updateSheetNumbers();
+    }
+
+    function applySelectionStatus(payload) {
+      const isValid = payload.isValid;
+      const mode    = payload.mode;
+      const name    = payload.name;
+
+      state.isSelectionValid = isValid;
+
+      if (isValid) {
+        selectionBanner.className  = 'banner valid';
+        bannerIcon.textContent     = '\u2705';
+        bannerText.textContent     = mode === 'template'
+          ? 'Ready: Using photo inside Biometric Template.'
+          : `Selected: "${name}"`;
+      } else {
+        selectionBanner.className  = 'banner invalid';
+        bannerIcon.textContent     = '\u2139\uFE0F';
+        bannerText.textContent     = 'Place photo inside the Biometric Photo Template on canvas.';
+      }
+
+      updateGenerateButton();
+    }
+
+    function buildConfigs() {
+      return Array.from(sheetsContainer.querySelectorAll('.sheet-card')).map(getCardConfig);
+    }
+
+    window.onmessage = function(event) {
+      const message = event.data.pluginMessage;
+      if (!message) return;
+
+      if (message.type === 'selection-change') {
+        applySelectionStatus(message);
+      }
+    };
+
+    sheetsContainer.addEventListener('click', function(event) {
+      const removeButton = event.target.closest('[data-action="remove-sheet"]');
+      if (!removeButton) return;
+      const card = removeButton.closest('.sheet-card');
+      if (card) removeSheet(card);
+    });
+
+    sheetsContainer.addEventListener('change', function(event) {
+      const card = event.target.closest('.sheet-card');
+      if (!card) return;
+      if (
+        event.target.classList.contains('preset-select') ||
+        event.target.classList.contains('qty-type-select')
+      ) {
+        syncCardVisibility(card);
+      }
+    });
+
+    addSheetButton.onclick = function() { addSheet(); };
+
+    createButton.onclick = function() {
+      const configs = buildConfigs();
+      parent.postMessage({ pluginMessage: { type: 'create-sheets', configs: configs } }, '*');
+    };
+
+    cancelButton.onclick = function() {
+      parent.postMessage({ pluginMessage: { type: 'cancel' } }, '*');
+    };
+
+    // Pre-populate three default sheet configurations on load
+    addSheet({ preset: 'spain_26', paper: 'a5', qtyType: 'max', qtyVal: 6 });
+    addSheet({ preset: 'turkey',   paper: 'a5', qtyType: 'max', qtyVal: 6 });
+    addSheet({ preset: 'germany',  paper: 'a5', qtyType: 'max', qtyVal: 6 });
+
+    // Signal code.js that the UI is ready so it can bootstrap the workspace
+    parent.postMessage({ pluginMessage: { type: 'ui-ready' } }, '*');
+    </script>
 
 </body>
 </html>
