@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "type": "npm",
+      "script": "build",
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "label": "npm: build",
+      "detail": "Compile both code.ts and UI files into dist/ folder"
+    },
+    {
+      "type": "npm",
+      "script": "dev",
+      "isBackground": true,
+      "problemMatcher": [],
+      "label": "npm: dev",
+      "detail": "Start watch mode for core and UI packages concurrently"
+    },
+    {
+      "type": "npm",
+      "script": "type-check",
+      "problemMatcher": [],
+      "label": "npm: type-check",
+      "detail": "Run TypeScript static type checks"
+    }
+  ]
+}
