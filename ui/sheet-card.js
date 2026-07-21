@@ -8,6 +8,8 @@ function optionsFromMap(map, selectedValue) {
 
 export function createSheetCard(id, initial = {}) {
   const config = { ...DEFAULT_SHEET, ...initial };
+  const customWidth = config.customWidthMm ?? 35;
+  const customHeight = config.customHeightMm ?? 45;
   const card = document.createElement('div');
   card.className = 'sheet-card';
   card.dataset.sheetId = String(id);
@@ -31,11 +33,11 @@ export function createSheetCard(id, initial = {}) {
     <div class="form-row custom-dims-row" style="display: ${config.preset === 'custom' ? 'flex' : 'none'};">
       <div class="form-group half">
         <label>Width (mm)</label>
-        <input type="number" class="custom-width" value="35" min="10" max="200">
+        <input type="number" class="custom-width" value="${customWidth}" min="10" max="200">
       </div>
       <div class="form-group half">
         <label>Height (mm)</label>
-        <input type="number" class="custom-height" value="45" min="10" max="200">
+        <input type="number" class="custom-height" value="${customHeight}" min="10" max="200">
       </div>
     </div>
 

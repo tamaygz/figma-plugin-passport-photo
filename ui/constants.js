@@ -10,7 +10,7 @@ export const PRESETS = {
   china: { width: 33, height: 48, label: 'China (33×48mm)' },
   turkey: { width: 50, height: 60, label: 'Turkey (50×60mm)' },
   canada: { width: 50, height: 70, label: 'Canada (50×70mm)' },
-  us_india: { width: 50.8, height: 50.8, label: 'US / India (2×2" / 51×51mm)' },
+  us_india: { width: 50.8, height: 50.8, label: 'US / India (2×2" / 50.8×50.8mm)' },
 };
 
 export const PAPERS = {

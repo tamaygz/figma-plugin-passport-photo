@@ -442,7 +442,7 @@ function getHiddenTemplateGuides(templateNode) {
   for (const child of templateNode.children) {
     const shouldHide =
       child.name !== PLACEHOLDER_NAME &&
-      (child.locked || child.name.includes("Guide") || child.name.includes("Label") || child.name === "Placeholder Text");
+      (child.locked || child.name.includes("Guide") || child.name.includes("Label"));
 
     if (shouldHide && child.visible) {
       child.visible = false;
@@ -584,6 +584,7 @@ figma.ui.onmessage = async (msg) => {
         imageHash = await createTemplateImageHash(templateNode);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        console.error("Template export failed", error);
         figma.notify(`Failed to export template image: ${message}`, { error: true });
         return;
       }
