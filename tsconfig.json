@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES6",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "esModuleInterop": true,
+    "lib": ["ES2017", "DOM"],
+    "skipLibCheck": true,
+    "sourceMap": true
+  },
+  "include": ["src/**/*", "vite.config.ts"]
+}

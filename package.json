@@ -1,0 +1,22 @@
+{
+  "name": "figma-plugin-passport-photo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "npm run build:code && npm run build:ui",
+    "build:code": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es6",
+    "build:ui": "vite build",
+    "dev": "concurrently --names UI,CODE \"npm run build:ui -- --watch\" \"npm run build:code -- --watch\"",
+    "dev:ui": "vite build --watch",
+    "dev:code": "esbuild src/code.ts --bundle --watch --outfile=dist/code.js --target=es6",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.131.0",
+    "concurrently": "^9.2.4",
+    "esbuild": "^0.28.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.1.5",
+    "vite-plugin-singlefile": "^2.3.3"
+  }
+}

@@ -1,3 +1,5 @@
+/// <reference types="@figma/plugin-typings" />
+
 const UI_DIMENSIONS = { width: 440, height: 580 };
 const WORKSPACE_NAME = "Biometric Photo Workspace";
 const TEMPLATE_NAME = "Biometric Photo Template";
@@ -5,39 +7,41 @@ const PLACEHOLDER_NAME = "REPLACE ME WITH IMAGE";
 
 const DPI = 300;
 const MM_TO_INCH = 1 / 25.4;
-const mmToPx = (mm) => Math.round(mm * MM_TO_INCH * DPI);
+const mmToPx = (mm: number): number => Math.round(mm * MM_TO_INCH * DPI);
 
 figma.showUI(__html__, { ...UI_DIMENSIONS, title: "Passport Photo Sheet Configurator" });
 
-function hasImageFill(node) {
-  return Boolean(node && Array.isArray(node.fills) && node.fills.some((fill) => fill.type === "IMAGE"));
+function hasImageFill(node: BaseNode | null | undefined): boolean {
+  if (!node || !("fills" in node)) return false;
+  const fills = node.fills as readonly Paint[];
+  return Array.isArray(fills) && fills.some((fill) => fill.type === "IMAGE");
 }
 
-function getWorkspace() {
-  return figma.currentPage.findOne((node) => node.name === WORKSPACE_NAME);
+function getWorkspace(): FrameNode | null {
+  return figma.currentPage.findOne((node) => node.name === WORKSPACE_NAME) as FrameNode | null;
 }
 
-function getTemplateNode(workspace = getWorkspace()) {
-  return workspace ? workspace.findOne((node) => node.name === TEMPLATE_NAME) : null;
+function getTemplateNode(workspace: FrameNode | null = getWorkspace()): FrameNode | null {
+  return workspace
+    ? (workspace.findOne((node) => node.name === TEMPLATE_NAME) as FrameNode | null)
+    : null;
 }
 
-function findImageInTemplate(templateNode = getTemplateNode()) {
+function findImageInTemplate(templateNode: FrameNode | null = getTemplateNode()): BaseNode | null {
   if (!templateNode) return null;
 
   const placeholder = templateNode.findOne((node) => node.name === PLACEHOLDER_NAME);
   if (hasImageFill(placeholder)) return placeholder;
   if (hasImageFill(templateNode)) return templateNode;
 
-  if ("children" in templateNode) {
-    for (const child of templateNode.children) {
-      if (hasImageFill(child)) return child;
-    }
+  for (const child of templateNode.children) {
+    if (hasImageFill(child)) return child;
   }
 
   return null;
 }
 
-async function createBiometricTemplate() {
+async function createBiometricTemplate(): Promise<void> {
   let workspace = getWorkspace();
 
   if (workspace) {
@@ -394,14 +398,19 @@ async function createBiometricTemplate() {
   figma.notify("Created Biometric Photo Workspace on canvas.");
 }
 
-function isNodeInsideTemplate(node, templateNode) {
+function isNodeInsideTemplate(node: SceneNode, templateNode: FrameNode | null): boolean {
   return Boolean(templateNode && node && (node === templateNode || node.parent === templateNode));
 }
 
-function resolvePhotoSource() {
+function resolvePhotoSource(): {
+  selectedNode: FrameNode | SceneNode | null;
+  isTemplateMode: boolean;
+  templateNode: FrameNode | null;
+  workspace: FrameNode | null;
+} {
   const workspace = getWorkspace();
   const templateNode = getTemplateNode(workspace);
-  let selectedNode = null;
+  let selectedNode: FrameNode | SceneNode | null = null;
   let isTemplateMode = false;
 
   if (figma.currentPage.selection.length === 1) {
@@ -427,17 +436,17 @@ function resolvePhotoSource() {
   return { selectedNode, isTemplateMode, templateNode, workspace };
 }
 
-function checkSelection() {
+function checkSelection(): void {
   const { selectedNode, isTemplateMode } = resolvePhotoSource();
   const isValid = Boolean(selectedNode);
-  const name = isTemplateMode ? "Photo inside Biometric Template" : selectedNode?.name ?? "";
+  const name = isTemplateMode ? "Photo inside Biometric Template" : (selectedNode as SceneNode | null)?.name ?? "";
   const mode = isTemplateMode ? "template" : "selection";
 
   figma.ui.postMessage({ type: "selection-change", isValid, name, mode });
 }
 
-function getHiddenTemplateGuides(templateNode) {
-  const hiddenNodes = [];
+function getHiddenTemplateGuides(templateNode: FrameNode): SceneNode[] {
+  const hiddenNodes: SceneNode[] = [];
 
   for (const child of templateNode.children) {
     const shouldHide =
@@ -453,13 +462,13 @@ function getHiddenTemplateGuides(templateNode) {
   return hiddenNodes;
 }
 
-function restoreVisibility(nodes) {
+function restoreVisibility(nodes: SceneNode[]): void {
   for (const node of nodes) {
     node.visible = true;
   }
 }
 
-async function createTemplateImageHash(templateNode) {
+async function createTemplateImageHash(templateNode: FrameNode): Promise<string> {
   const hiddenNodes = getHiddenTemplateGuides(templateNode);
 
   try {
@@ -474,51 +483,87 @@ async function createTemplateImageHash(templateNode) {
   }
 }
 
-function calculateLayout(config) {
-  const paperWidthPx = mmToPx(config.paperWidthMm);
+interface SheetConfig {
+  label: string;
+  paperWidthMm: number;
+  paperHeightMm: number;
+  paperName: string;
+  photoWidthMm: number;
+  photoHeightMm: number;
+  limitPhotos: boolean;
+  maxPhotos: number;
+}
+
+interface Layout {
+  paperWidthPx: number;
+  paperHeightPx: number;
+  photoWidthPx: number;
+  photoHeightPx: number;
+  spacingPx: number;
+  maxCols: number;
+  maxRows: number;
+}
+
+function calculateLayout(config: SheetConfig): Layout {
+  const paperWidthPx  = mmToPx(config.paperWidthMm);
   const paperHeightPx = mmToPx(config.paperHeightMm);
-  const photoWidthPx = mmToPx(config.photoWidthMm);
+  const photoWidthPx  = mmToPx(config.photoWidthMm);
   const photoHeightPx = mmToPx(config.photoHeightMm);
 
-  const marginMm = config.paperWidthMm < 120 ? 5 : 10;
+  const marginMm  = config.paperWidthMm < 120 ? 5 : 10;
   const spacingMm = config.paperWidthMm < 120 ? 3 : 5;
-  const marginPx = mmToPx(marginMm);
+  const marginPx  = mmToPx(marginMm);
   const spacingPx = mmToPx(spacingMm);
 
-  const widthAvailable = paperWidthPx - 2 * marginPx;
+  const widthAvailable  = paperWidthPx  - 2 * marginPx;
   const heightAvailable = paperHeightPx - 2 * marginPx;
-  const maxCols = Math.floor((widthAvailable + spacingPx) / (photoWidthPx + spacingPx));
+  const maxCols = Math.floor((widthAvailable  + spacingPx) / (photoWidthPx  + spacingPx));
   const maxRows = Math.floor((heightAvailable + spacingPx) / (photoHeightPx + spacingPx));
 
   return { paperWidthPx, paperHeightPx, photoWidthPx, photoHeightPx, spacingPx, maxCols, maxRows };
 }
 
-function getInitialSheetPosition(sourceNode, workspace, isTemplateMode) {
+interface SheetPosition {
+  currentX: number;
+  currentY: number;
+}
+
+function getInitialSheetPosition(
+  sourceNode: SceneNode,
+  workspace: FrameNode | null,
+  isTemplateMode: boolean
+): SheetPosition {
   if (workspace && isTemplateMode) {
     return { currentX: workspace.x + workspace.width + 100, currentY: workspace.y };
   }
-
   return { currentX: sourceNode.x + sourceNode.width + 100, currentY: sourceNode.y };
 }
 
-function createMasterPhotoNode(sourceNode, isTemplateMode, imageHash, photoWidthPx, photoHeightPx) {
-  let masterPhoto;
+function createMasterPhotoNode(
+  sourceNode: SceneNode,
+  isTemplateMode: boolean,
+  imageHash: string | null,
+  photoWidthPx: number,
+  photoHeightPx: number
+): RectangleNode | SceneNode {
+  let masterPhoto: RectangleNode | SceneNode;
 
   if (isTemplateMode && imageHash) {
-    masterPhoto = figma.createRectangle();
-    masterPhoto.resize(photoWidthPx, photoHeightPx);
-    masterPhoto.fills = [{ type: "IMAGE", imageHash, scaleMode: "FILL" }];
+    const rect = figma.createRectangle();
+    rect.resize(photoWidthPx, photoHeightPx);
+    rect.fills = [{ type: "IMAGE", imageHash, scaleMode: "FILL" }];
+    masterPhoto = rect;
   } else {
     masterPhoto = sourceNode.clone();
-    masterPhoto.resize(photoWidthPx, photoHeightPx);
+    (masterPhoto as { resize(w: number, h: number): void }).resize(photoWidthPx, photoHeightPx);
   }
 
-  masterPhoto.strokes = [{ type: "SOLID", color: { r: 0.8, g: 0.8, b: 0.8 } }];
-  masterPhoto.strokeWeight = 1;
+  (masterPhoto as GeometryMixin).strokes = [{ type: "SOLID", color: { r: 0.8, g: 0.8, b: 0.8 } }];
+  (masterPhoto as GeometryMixin).strokeWeight = 1;
   return masterPhoto;
 }
 
-function createSheetFrame(config, position, layout) {
+function createSheetFrame(config: SheetConfig, position: SheetPosition, layout: Layout): FrameNode {
   const frame = figma.createFrame();
   frame.name = `${config.label} Sheet (${config.paperName})`;
   frame.resize(layout.paperWidthPx, layout.paperHeightPx);
@@ -528,7 +573,17 @@ function createSheetFrame(config, position, layout) {
   return frame;
 }
 
-function placePhotosOnFrame(frame, masterPhoto, countToPlace, maxCols, photoWidthPx, photoHeightPx, spacingPx, startX, startY) {
+function placePhotosOnFrame(
+  frame: FrameNode,
+  masterPhoto: SceneNode,
+  countToPlace: number,
+  maxCols: number,
+  photoWidthPx: number,
+  photoHeightPx: number,
+  spacingPx: number,
+  startX: number,
+  startY: number
+): void {
   let placed = 0;
   const rowsOccupied = Math.ceil(countToPlace / maxCols);
 
@@ -546,7 +601,7 @@ function placePhotosOnFrame(frame, masterPhoto, countToPlace, maxCols, photoWidt
 
 figma.on("selectionchange", checkSelection);
 
-figma.ui.onmessage = async (msg) => {
+figma.ui.onmessage = async (msg: { type: string; configs?: SheetConfig[] }) => {
   if (msg.type === "ui-ready") {
     const { selectedNode } = resolvePhotoSource();
     const workspace = getWorkspace();
@@ -577,7 +632,7 @@ figma.ui.onmessage = async (msg) => {
 
     figma.notify("Generating sheets... Please wait.");
 
-    let imageHash = null;
+    let imageHash: string | null = null;
     if (isTemplateMode && templateNode) {
       try {
         imageHash = await createTemplateImageHash(templateNode);
@@ -588,8 +643,8 @@ figma.ui.onmessage = async (msg) => {
       }
     }
 
-    const position = getInitialSheetPosition(selectedNode, workspace, isTemplateMode);
-    const createdFrames = [];
+    const position = getInitialSheetPosition(selectedNode as SceneNode, workspace, isTemplateMode);
+    const createdFrames: FrameNode[] = [];
 
     for (const config of configs) {
       const layout = calculateLayout(config);
@@ -609,14 +664,14 @@ figma.ui.onmessage = async (msg) => {
 
       const colsOccupied = Math.min(countToPlace, layout.maxCols);
       const rowsOccupied = Math.ceil(countToPlace / layout.maxCols);
-      const gridWidthPx = colsOccupied * layout.photoWidthPx + (colsOccupied - 1) * layout.spacingPx;
+      const gridWidthPx  = colsOccupied * layout.photoWidthPx  + (colsOccupied - 1) * layout.spacingPx;
       const gridHeightPx = rowsOccupied * layout.photoHeightPx + (rowsOccupied - 1) * layout.spacingPx;
-      const startX = Math.round((layout.paperWidthPx - gridWidthPx) / 2);
+      const startX = Math.round((layout.paperWidthPx  - gridWidthPx)  / 2);
       const startY = Math.round((layout.paperHeightPx - gridHeightPx) / 2);
 
       const frame = createSheetFrame(config, position, layout);
       const masterPhoto = createMasterPhotoNode(
-        selectedNode,
+        selectedNode as SceneNode,
         isTemplateMode,
         imageHash,
         layout.photoWidthPx,
@@ -625,7 +680,7 @@ figma.ui.onmessage = async (msg) => {
 
       placePhotosOnFrame(
         frame,
-        masterPhoto,
+        masterPhoto as SceneNode,
         countToPlace,
         layout.maxCols,
         layout.photoWidthPx,
@@ -635,7 +690,7 @@ figma.ui.onmessage = async (msg) => {
         startY
       );
 
-      masterPhoto.remove();
+      (masterPhoto as SceneNode).remove();
       figma.currentPage.appendChild(frame);
       createdFrames.push(frame);
 
