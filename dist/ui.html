@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Passport Photo Configurator</title>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #18181c;
+      color: #e3e4e6;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    
+    /* Header styling */
+    .header {
+      padding: 14px 16px;
+      background-color: #1c1c21;
+      border-bottom: 1px solid #2d2d35;
+    }
+    .header-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-icon {
+      color: #818cf8;
+    }
+    .header-subtitle {
+      font-size: 11px;
+      color: #9fa2a6;
+      margin-top: 2px;
+    }
+
+    /* Selection Banner */
+    .banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      border-bottom: 1px solid #2d2d35;
+    }
+    .banner.valid {
+      background-color: rgba(6, 95, 70, 0.2);
+      color: #a7f3d0;
+    }
+    .banner.invalid {
+      background-color: rgba(120, 53, 15, 0.2);
+      color: #fef3c7;
+    }
+
+    /* Scrollable Sheet List */
+    .scroll-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .scroll-container::-webkit-scrollbar {
+      width: 8px;
+    }
+    .scroll-container::-webkit-scrollbar-track {
+      background: #18181c;
+    }
+    .scroll-container::-webkit-scrollbar-thumb {
+      background: #2d2d35;
+      border-radius: 4px;
+    }
+    .scroll-container::-webkit-scrollbar-thumb:hover {
+      background: #3e3f4e;
+    }
+
+    /* Sheet Card */
+    .sheet-card {
+      background-color: #232329;
+      border: 1px solid #2d2d35;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+      position: relative;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .sheet-card:hover {
+      border-color: #3e3f4e;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .sheet-number {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #8c8f96;
+    }
+    .remove-btn {
+      background: transparent;
+      border: none;
+      color: #9fa2a6;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 2px 6px;
+      line-height: 1;
+      border-radius: 4px;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .remove-btn:hover {
+      background-color: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+    }
+
+    /* Form Layouts */
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .form-row:last-child {
+      margin-bottom: 0;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 4px;
+    }
+    .form-group.half {
+      flex: 1;
+    }
+    label {
+      font-size: 11px;
+      font-weight: 500;
+      color: #9fa2a6;
+    }
+    select, input {
+      background-color: #2a2b36;
+      border: 1px solid #3e3f4e;
+      border-radius: 6px;
+      color: #e3e4e6;
+      padding: 8px 10px;
+      font-size: 13px;
+      outline: none;
+      font-family: inherit;
+      box-sizing: border-box;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      width: 100%;
+    }
+    select:focus, input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+    }
+    
+    .qty-container {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+    .qty-type-select {
+      flex: 1;
+    }
+    .qty-limit-input {
+      width: 55px;
+      text-align: center;
+    }
+
+    /* Action Buttons */
+    .btn {
+      border-radius: 6px;
+      border: none;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+      color: white;
+      flex: 2;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%);
+    }
+    .btn-primary:disabled {
+      background: #2d2d35;
+      color: #5d5f66;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-secondary {
+      background-color: #232329;
+      border: 1px solid #3e3f4e;
+      color: #e3e4e6;
+      flex: 1;
+    }
+    .btn-secondary:hover {
+      background-color: #2a2b36;
+    }
+    .btn-add {
+      background-color: transparent;
+      border: 1px dashed #4f46e5;
+      color: #818cf8;
+      width: 100%;
+      padding: 10px;
+      margin-top: 4px;
+      margin-bottom: 8px;
+    }
+    .btn-add:hover {
+      background-color: rgba(99, 102, 241, 0.08);
+    }
+
+    .footer {
+      padding: 14px 16px;
+      background-color: #1c1c21;
+      border-top: 1px solid #2d2d35;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .footer-buttons {
+      display: flex;
+      gap: 10px;
+    }
+  </style>
+  <script type="module" crossorigin>(function(){let e=document.createElement(`link`).relList;if(e&&e.supports&&e.supports(`modulepreload`))return;for(let e of document.querySelectorAll(`link[rel="modulepreload"]`))n(e);new MutationObserver(e=>{for(let t of e)if(t.type===`childList`)for(let e of t.addedNodes)e.tagName===`LINK`&&e.rel===`modulepreload`&&n(e)}).observe(document,{childList:!0,subtree:!0});function t(e){let t={};return e.integrity&&(t.integrity=e.integrity),e.referrerPolicy&&(t.referrerPolicy=e.referrerPolicy),e.crossOrigin===`use-credentials`?t.credentials=`include`:e.crossOrigin===`anonymous`?t.credentials=`omit`:t.credentials=`same-origin`,t}function n(e){if(e.ep)return;e.ep=!0;let n=t(e);fetch(e.href,n)}})();var e={germany:{width:35,height:45,label:`Germany / EU (35×45mm)`},france:{width:35,height:45,label:`France (35×45mm)`},uk:{width:35,height:45,label:`United Kingdom (35×45mm)`},australia:{width:35,height:45,label:`Australia / NZ (35×45mm)`},russia:{width:35,height:45,label:`Russia (35×45mm)`},spain_26:{width:26,height:32,label:`Spain DNI (26×32mm)`},spain_30:{width:30,height:40,label:`Spain Alt. (30×40mm)`},brazil:{width:30,height:40,label:`Brazil (30×40mm)`},china:{width:33,height:48,label:`China (33×48mm)`},turkey:{width:50,height:60,label:`Turkey (50×60mm)`},canada:{width:50,height:70,label:`Canada (50×70mm)`},us_india:{width:50.8,height:50.8,label:`US / India (2×2" / 50.8×50.8mm)`}},t={a5:{width:148,height:210,label:`A5`},a4:{width:210,height:297,label:`A4`},"4x6":{width:101.6,height:152.4,label:`4x6"`}},n={preset:`germany`,paper:`a4`,qtyType:`max`,qtyVal:6},r=`Place photo inside the Biometric Photo Template on canvas.`;function i(e,t){return Object.entries(e).map(([e,n])=>`<option value="${e}" ${t===e?`selected`:``}>${n.label}</option>`).join(``)}function a(r,a={}){let o={...n,...a},s=o.customWidthMm??o.photoWidthMm??35,c=o.customHeightMm??o.photoHeightMm??45,l=document.createElement(`div`);return l.className=`sheet-card`,l.dataset.sheetId=String(r),l.innerHTML=`
+    <div class="card-header">
+      <span class="sheet-number">Sheet #${r}</span>
+      <button class="remove-btn" type="button" data-action="remove-sheet" aria-label="Remove sheet">&times;</button>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Preset Format</label>
+        <select class="preset-select" data-field="preset">
+          ${i(e,o.preset)}
+          <option value="custom" ${o.preset===`custom`?`selected`:``}>Custom Dimensions...</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row custom-dims-row" style="display: ${o.preset===`custom`?`flex`:`none`};">
+      <div class="form-group half">
+        <label>Width (mm)</label>
+        <input type="number" class="custom-width" value="${s}" min="10" max="200">
+      </div>
+      <div class="form-group half">
+        <label>Height (mm)</label>
+        <input type="number" class="custom-height" value="${c}" min="10" max="200">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group half">
+        <label>Paper Size</label>
+        <select class="paper-select" data-field="paper">
+          ${Object.entries(t).map(([e,t])=>`<option value="${e}" ${o.paper===e?`selected`:``}>${t.label} (${t.width}x${t.height} mm)</option>`).join(``)}
+        </select>
+      </div>
+      <div class="form-group half">
+        <label>Quantity</label>
+        <div class="qty-container">
+          <select class="qty-type-select" data-field="qty-type">
+            <option value="max"   ${o.qtyType===`max`?`selected`:``}>Max Fill</option>
+            <option value="limit" ${o.qtyType===`limit`?`selected`:``}>Limit to...</option>
+          </select>
+          <input type="number" class="qty-limit-input" value="${o.qtyVal}" min="1" max="100"
+            style="display: ${o.qtyType===`limit`?`block`:`none`};">
+        </div>
+      </div>
+    </div>
+  `,l}function o(e){let t=e.querySelector(`.preset-select`).value,n=e.querySelector(`.qty-type-select`).value;e.querySelector(`.custom-dims-row`).style.display=t===`custom`?`flex`:`none`,e.querySelector(`.qty-limit-input`).style.display=n===`limit`?`block`:`none`}function s(n){let r=n.querySelector(`.preset-select`).value,i=t[n.querySelector(`.paper-select`).value],a=35,o=45,s=`Passport Photo`;if(r===`custom`)a=parseFloat(n.querySelector(`.custom-width`).value)||35,o=parseFloat(n.querySelector(`.custom-height`).value)||45,s=`Custom (${a}x${o}mm)`;else{let t=e[r];a=t.width,o=t.height,s=t.label}let c=n.querySelector(`.qty-type-select`).value,l=parseInt(n.querySelector(`.qty-limit-input`).value,10)||6;return{label:s,paperWidthMm:i.width,paperHeightMm:i.height,paperName:i.label,photoWidthMm:a,photoHeightMm:o,limitPhotos:c===`limit`,maxPhotos:l}}var c={cardCounter:0,isSelectionValid:!1},l=document.getElementById(`selection-banner`),u=document.getElementById(`banner-text`),d=l.querySelector(`.banner-icon`),f=document.getElementById(`sheets-container`),p=document.getElementById(`create`),m=document.getElementById(`add-sheet-btn`),h=document.getElementById(`cancel`);function g(){let e=f.querySelectorAll(`.sheet-card`).length;if(e===0){p.disabled=!0,p.textContent=`Generate Sheets`;return}p.textContent=`Generate ${e} Sheet${e===1?``:`s`}`,p.disabled=!c.isSelectionValid}function _(){f.querySelectorAll(`.sheet-card`).forEach((e,t)=>{e.querySelector(`.sheet-number`).textContent=`Sheet #${t+1}`}),g()}function v(e=n){c.cardCounter+=1;let t=a(c.cardCounter,e);f.appendChild(t),o(t),_();let r=document.querySelector(`.scroll-container`);r.scrollTop=r.scrollHeight}function y(e){e.remove(),_()}function b({isValid:e,mode:t,name:n}){c.isSelectionValid=e,e?(l.className=`banner valid`,d.textContent=`✅`,u.textContent=t===`template`?`Ready: Using photo inside Biometric Template.`:`Selected: "${n}"`):(l.className=`banner invalid`,d.textContent=`ℹ️`,u.textContent=r),g()}function x(){return Array.from(f.querySelectorAll(`.sheet-card`)).map(e=>s(e))}window.onmessage=e=>{let t=e.data.pluginMessage;t&&t.type===`selection-change`&&b(t)},f.addEventListener(`click`,e=>{let t=e.target.closest(`[data-action="remove-sheet"]`);if(!t)return;let n=t.closest(`.sheet-card`);n&&y(n)}),f.addEventListener(`change`,e=>{let t=e.target,n=t.closest(`.sheet-card`);n&&(t.classList.contains(`preset-select`)||t.classList.contains(`qty-type-select`))&&o(n)}),m.onclick=()=>v(),p.onclick=()=>{let e=x();parent.postMessage({pluginMessage:{type:`create-sheets`,configs:e}},`*`)},h.onclick=()=>{parent.postMessage({pluginMessage:{type:`cancel`}},`*`)},v({preset:`spain_26`,paper:`a5`,qtyType:`max`,qtyVal:6}),v({preset:`turkey`,paper:`a5`,qtyType:`max`,qtyVal:6}),v({preset:`germany`,paper:`a5`,qtyType:`max`,qtyVal:6}),parent.postMessage({pluginMessage:{type:`ui-ready`}},`*`);
+//# sourceMappingURL=ui.js.map</script>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-title">
+      <svg class="header-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+        <circle cx="12" cy="13" r="4"></circle>
+      </svg>
+      <span>TG Passport Photo Sheet Generator</span>
+    </div>
+    <div class="header-subtitle">Create multiple compliant passport sheets in one go</div>
+  </div>
+
+  <div id="selection-banner" class="banner invalid">
+    <span class="banner-icon">ℹ️</span>
+    <span id="banner-text" class="banner-text">Place photo inside the Biometric Photo Template on canvas.</span>
+  </div>
+
+  <div class="scroll-container">
+    <div id="sheets-container">
+      <!-- Sheet configurations go here dynamically -->
+    </div>
+    <button class="btn btn-add" id="add-sheet-btn" type="button">
+      + Add Sheet Configuration
+    </button>
+  </div>
+
+  <div class="footer">
+    <div class="footer-buttons">
+      <button class="btn btn-secondary" id="cancel">Cancel</button>
+      <button class="btn btn-primary" id="create" disabled>Generate Sheets</button>
+    </div>
+  </div>
+
+    <!--
+      Entry point processed by Vite at build time.
+      vite-plugin-singlefile bundles all src/ui/ modules and inlines the result
+      into this script tag in dist/ui.html so Figma can serve it as a data: URI.
+    -->
+
+</body>
+</html>
