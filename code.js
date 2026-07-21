@@ -55,10 +55,23 @@ async function createBiometricTemplate() {
   const w = mmToPx(35); // 413 px
   const h = mmToPx(45); // 531 px
 
+  // Measurement constants (pre-defined so zone overlays can reuse them)
+  const crownY = mmToPx(8);    //  94 px — crown / top of head
+  const eyeY   = mmToPx(18.5); // 219 px — eye level
+  const noseY  = mmToPx(28);   // 331 px — nose tip
+  const chinY  = mmToPx(41);   // 484 px — chin level
+  const headW  = mmToPx(24);   // 283 px — head width
+  const headH  = mmToPx(33);   // 390 px — head height (crown → chin)
+
+  // Zone layout constants
+  const SHOULDER_ZONE_H = mmToPx(15); // 177 px — 15 mm shoulder/neck extension
+  const LEGEND_PANEL_H  = 108;        // fixed height for zone legend panel
+
   // 1. Create workspace container frame (dark theme card background)
   workspace = figma.createFrame();
   workspace.name = "Biometric Photo Workspace";
-  workspace.resize(w + 48, h + 80 + 68); // 461 x 679 px
+  // Height: top-pad + template + gap + shoulder zone + gap + legend + gap + instructions + bottom-pad
+  workspace.resize(w + 48, 24 + h + 2 + SHOULDER_ZONE_H + 8 + LEGEND_PANEL_H + 8 + 80 + 24);
   workspace.fills = [{ type: 'SOLID', color: { r: 0.1, g: 0.1, b: 0.12 } }];
   workspace.cornerRadius = 12;
   workspace.strokes = [{ type: 'SOLID', color: { r: 0.2, g: 0.2, b: 0.25 } }];
@@ -128,7 +141,6 @@ async function createBiometricTemplate() {
   template.appendChild(noseRightLine);
 
   // Head Top (Crown) line (8mm)
-  const crownY = Math.round(8 * MM_TO_INCH * DPI); // 94 px
   const crownLine = figma.createLine();
   crownLine.name = "Crown Guide (Locked)";
   crownLine.resize(w, 0);
@@ -141,7 +153,6 @@ async function createBiometricTemplate() {
   template.appendChild(crownLine);
 
   // Eye level line (18.5mm)
-  const eyeY = Math.round(18.5 * MM_TO_INCH * DPI); // 219 px
   const eyeLine = figma.createLine();
   eyeLine.name = "Eye Level Guide (Locked)";
   eyeLine.resize(w, 0);
@@ -154,7 +165,6 @@ async function createBiometricTemplate() {
   template.appendChild(eyeLine);
 
   // Nose center/tip line (28mm)
-  const noseY = Math.round(28 * MM_TO_INCH * DPI); // 331 px
   const noseLine = figma.createLine();
   noseLine.name = "Nose Guide (Locked)";
   noseLine.resize(w, 0);
@@ -167,7 +177,6 @@ async function createBiometricTemplate() {
   template.appendChild(noseLine);
 
   // Chin level line (41mm)
-  const chinY = Math.round(41 * MM_TO_INCH * DPI); // 484 px
   const chinLine = figma.createLine();
   chinLine.name = "Chin Level Guide (Locked)";
   chinLine.resize(w, 0);
@@ -182,8 +191,6 @@ async function createBiometricTemplate() {
   // Head guide ellipse (fitting between Crown and Chin)
   const headGuide = figma.createEllipse();
   headGuide.name = "Head Guide (Locked)";
-  const headW = Math.round(24 * MM_TO_INCH * DPI); // 283 px
-  const headH = Math.round(33 * MM_TO_INCH * DPI); // 390 px
   headGuide.resize(headW, headH);
   headGuide.x = (w - headW) / 2;
   headGuide.y = crownY;
@@ -248,12 +255,159 @@ async function createBiometricTemplate() {
   instructLabel.locked = true;
   template.appendChild(instructLabel);
 
+  // 5b. Zone Overlays — semi-transparent boxes explaining different capture spaces.
+  //     Inserted at specific indices so they sit above the placeholder but below the guide lines.
+  //
+  //  Zone A  ICAO Core Face Zone  (green)  — Crown → Chin, 24 mm wide centred
+  //          All ICAO/EU biometric passports: DE, FR, UK, ES, IT, AU, JP, RU …
+  //  Zone B  Top Margin           (purple) — Photo top → Crown (~8 mm)
+  //          ICAO requires ≥5 mm above crown; EU standard is 8 mm.
+  //  Zone C  Chin Margin          (amber)  — Chin → Photo bottom (~4 mm)
+  //          ICAO requires ≥2 mm below chin; EU standard is ~4 mm.
+
+  // Zone A
+  const icaoZone = figma.createRectangle();
+  icaoZone.name = "Zone A — ICAO Face Zone (Locked)";
+  icaoZone.resize(headW, chinY - crownY);
+  icaoZone.x = (w - headW) / 2;
+  icaoZone.y = crownY;
+  icaoZone.fills   = [{ type: 'SOLID', color: { r: 0.13, g: 0.77, b: 0.37 }, opacity: 0.14 }];
+  icaoZone.strokes = [{ type: 'SOLID', color: { r: 0.06, g: 0.52, b: 0.24 } }];
+  icaoZone.strokeWeight = 1.5;
+  icaoZone.dashPattern = [5, 3];
+  icaoZone.locked = true;
+  template.insertChild(1, icaoZone);
+
+  const icaoZoneLabel = figma.createText();
+  icaoZoneLabel.name = "Zone A Label";
+  icaoZoneLabel.characters = "A";
+  icaoZoneLabel.fontSize = 9;
+  icaoZoneLabel.fontName = { family: "Inter", style: "Bold" };
+  icaoZoneLabel.fills = [{ type: 'SOLID', color: { r: 0.06, g: 0.52, b: 0.24 } }];
+  icaoZoneLabel.x = w - 12;
+  icaoZoneLabel.y = crownY + 4;
+  icaoZoneLabel.locked = true;
+  template.insertChild(2, icaoZoneLabel);
+
+  // Zone B
+  const topMarginZone = figma.createRectangle();
+  topMarginZone.name = "Zone B — Top Margin (Locked)";
+  topMarginZone.resize(w, crownY);
+  topMarginZone.x = 0;
+  topMarginZone.y = 0;
+  topMarginZone.fills = [{ type: 'SOLID', color: { r: 0.66, g: 0.33, b: 0.97 }, opacity: 0.10 }];
+  topMarginZone.locked = true;
+  template.insertChild(3, topMarginZone);
+
+  const topMarginZoneLabel = figma.createText();
+  topMarginZoneLabel.name = "Zone B Label";
+  topMarginZoneLabel.characters = "B";
+  topMarginZoneLabel.fontSize = 9;
+  topMarginZoneLabel.fontName = { family: "Inter", style: "Bold" };
+  topMarginZoneLabel.fills = [{ type: 'SOLID', color: { r: 0.55, g: 0.22, b: 0.85 } }];
+  topMarginZoneLabel.x = w - 12;
+  topMarginZoneLabel.y = 4;
+  topMarginZoneLabel.locked = true;
+  template.insertChild(4, topMarginZoneLabel);
+
+  // Zone C
+  const chinMarginZone = figma.createRectangle();
+  chinMarginZone.name = "Zone C — Chin Margin (Locked)";
+  chinMarginZone.resize(w, h - chinY);
+  chinMarginZone.x = 0;
+  chinMarginZone.y = chinY;
+  chinMarginZone.fills = [{ type: 'SOLID', color: { r: 0.97, g: 0.45, b: 0.13 }, opacity: 0.12 }];
+  chinMarginZone.locked = true;
+  template.insertChild(5, chinMarginZone);
+
+  const chinMarginZoneLabel = figma.createText();
+  chinMarginZoneLabel.name = "Zone C Label";
+  chinMarginZoneLabel.characters = "C";
+  chinMarginZoneLabel.fontSize = 9;
+  chinMarginZoneLabel.fontName = { family: "Inter", style: "Bold" };
+  chinMarginZoneLabel.fills = [{ type: 'SOLID', color: { r: 0.79, g: 0.27, b: 0.04 } }];
+  chinMarginZoneLabel.x = w - 12;
+  chinMarginZoneLabel.y = chinY + 2;
+  chinMarginZoneLabel.locked = true;
+  template.insertChild(6, chinMarginZoneLabel);
+
+  // 5c. Zone D — Shoulder / Neck Extension (in workspace, directly below template)
+  //     Indicates the extra visible area for formats that include neck/shoulders.
+  //     Countries: Turkey (50×60 mm), Canada (50×70 mm), Brazil (50×70 mm — alt. size).
+  const shoulderZoneW = mmToPx(30); // 354 px wide, centred under template
+  const shoulderZoneX = 24 + Math.round((w - shoulderZoneW) / 2);
+  const shoulderZoneY = 24 + h + 2;
+
+  const shoulderZone = figma.createRectangle();
+  shoulderZone.name = "Zone D — Shoulder/Neck Extension (Locked)";
+  shoulderZone.resize(shoulderZoneW, SHOULDER_ZONE_H);
+  shoulderZone.x = shoulderZoneX;
+  shoulderZone.y = shoulderZoneY;
+  shoulderZone.fills   = [{ type: 'SOLID', color: { r: 0.23, g: 0.51, b: 0.97 }, opacity: 0.15 }];
+  shoulderZone.strokes = [{ type: 'SOLID', color: { r: 0.23, g: 0.51, b: 0.97 } }];
+  shoulderZone.strokeWeight = 1.5;
+  shoulderZone.dashPattern = [6, 4];
+  shoulderZone.locked = true;
+  workspace.appendChild(shoulderZone);
+
+  const shoulderZoneText = figma.createText();
+  shoulderZoneText.name = "Zone D Label";
+  shoulderZoneText.characters = "D  SHOULDER / NECK ZONE";
+  shoulderZoneText.fontSize = 9;
+  shoulderZoneText.fontName = { family: "Inter", style: "Bold" };
+  shoulderZoneText.fills = [{ type: 'SOLID', color: { r: 0.56, g: 0.72, b: 0.99 } }];
+  shoulderZoneText.x = shoulderZoneX + 8;
+  shoulderZoneText.y = shoulderZoneY + Math.round(SHOULDER_ZONE_H / 2) - 6;
+  shoulderZoneText.locked = true;
+  workspace.appendChild(shoulderZoneText);
+
+  // 5d. Zone Legend Panel — reference guide linking zones to country standards
+  const legendPanel = figma.createFrame();
+  legendPanel.name = "Zone Legend (Locked)";
+  legendPanel.resize(w, LEGEND_PANEL_H);
+  legendPanel.x = 24;
+  legendPanel.y = shoulderZoneY + SHOULDER_ZONE_H + 8;
+  legendPanel.fills   = [{ type: 'SOLID', color: { r: 0.10, g: 0.10, b: 0.13 } }];
+  legendPanel.cornerRadius = 6;
+  legendPanel.strokes = [{ type: 'SOLID', color: { r: 0.25, g: 0.25, b: 0.30 } }];
+  legendPanel.strokeWeight = 1;
+  legendPanel.locked = true;
+  workspace.appendChild(legendPanel);
+
+  const legendTitle = figma.createText();
+  legendTitle.name = "Legend Title";
+  legendTitle.characters = "ZONE REFERENCE GUIDE";
+  legendTitle.fontSize = 9;
+  legendTitle.fontName = { family: "Inter", style: "Bold" };
+  legendTitle.fills = [{ type: 'SOLID', color: { r: 0.65, g: 0.65, b: 0.70 } }];
+  legendTitle.x = 10;
+  legendTitle.y = 8;
+  legendPanel.appendChild(legendTitle);
+
+  const legendRows = [
+    "A  ICAO Face Zone     — EU · DE · FR · UK · ES · IT · AU · JP · RU (35×45 mm)",
+    "B  Top Margin (8 mm)  — Clearance above crown (ICAO min. 5 mm above crown)",
+    "C  Chin Margin (4 mm) — Clearance below chin (ICAO min. 2 mm below chin)",
+    "D  Shoulder/Neck Area — Turkey (50×60 mm) · Canada (50×70 mm) · Brazil 50×70 alt.",
+  ];
+  legendRows.forEach((row, i) => {
+    const rowText = figma.createText();
+    rowText.name = `Legend Row ${i + 1}`;
+    rowText.characters = row;
+    rowText.fontSize = 8;
+    rowText.fontName = { family: "Inter", style: "Regular" };
+    rowText.fills = [{ type: 'SOLID', color: { r: 0.75, g: 0.75, b: 0.78 } }];
+    rowText.x = 10;
+    rowText.y = 24 + i * 18;
+    legendPanel.appendChild(rowText);
+  });
+
   // 6. Create instructions card below template inside workspace
   const instructions = figma.createFrame();
   instructions.name = "Template Instructions";
   instructions.resize(w, 80);
   instructions.x = 24;
-  instructions.y = h + 44; // 575 px
+  instructions.y = 24 + h + 2 + SHOULDER_ZONE_H + 8 + LEGEND_PANEL_H + 8;
   instructions.fills = [{ type: 'SOLID', color: { r: 0.14, g: 0.14, b: 0.17 } }];
   instructions.cornerRadius = 8;
   instructions.strokes = [{ type: 'SOLID', color: { r: 0.3, g: 0.3, b: 0.35 } }];
